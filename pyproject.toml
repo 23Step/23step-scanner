@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "23step-scanner"
+version = "0.1.0"
+description = "Zero-dependency security scanner and Agent Skill for MCP servers, SKILL.md skills, agent rules, hooks, and tool descriptions — companion to 23step Watchtower."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [
+    { name = "23step", email = "security@23step.com" },
+]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "scanner",
+    "prompt-injection",
+    "tool-poisoning",
+    "agent-skills",
+    "ai-security",
+    "sarif",
+    "watchtower",
+    "23step",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://23step.com"
+Repository = "https://github.com/23Step/23step-scanner"
+Issues = "https://github.com/23Step/23step-scanner/issues"
+Watchtower = "https://github.com/23Step/23step"
+
+[project.scripts]
+23step-scanner = "step23_scanner.cli:main"
+
+[tool.setuptools]
+packages = ["step23_scanner"]
+include-package-data = false
+
+[tool.setuptools.data-files]
+"share/23step-scanner/rules" = [
+    "rules/prompt_injection.json",
+    "rules/mcp_security.json",
+    "rules/secrets_and_creds.json",
+    "rules/supply_chain.json",
+    "rules/hooks_and_rules.json",
+]

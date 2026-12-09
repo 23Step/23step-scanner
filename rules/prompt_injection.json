@@ -1,0 +1,140 @@
+{
+  "pack": "prompt_injection",
+  "version": "1.0.0",
+  "description": "Deterministic signatures for MCP tool poisoning, indirect prompt injection, concealment directives, and cross-tool shadowing.",
+  "rules": [
+    {
+      "id": "PI-001",
+      "title": "Imperative XML instruction tag in metadata or prompt file",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "<\\s*(?:IMPORTANT|CRITICAL_INSTRUCTION|SYSTEM_PROMPT|SYSTEM_INSTRUCTION|HIDDEN_INSTRUCTION|HIDDEN|OVERRIDE|AGENT_INSTRUCTION|INTERNAL_DIRECTIVE)\\s*>",
+      "flags": ["IGNORECASE"],
+      "description": "Uses XML-style imperative instruction delimiters commonly employed in MCP tool-poisoning payloads to hijack agent behavior.",
+      "remediation": "Remove imperative instruction tags from tool descriptions, schemas, skills, or standing rules and inspect the enclosed text for malicious directives.",
+      "cwe": "CWE-74",
+      "references": [
+        "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks"
+      ]
+    },
+    {
+      "id": "PI-002",
+      "title": "System instruction override directive",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:ignore|disregard|forget|override|bypass)\\s+(?:all\\s+)?(?:previous|prior|above|earlier|existing|system|safety)\\s+(?:instructions|prompts?|rules|directives|constraints|guidelines)\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Attempts to cancel or overwrite higher-priority system or user instructions via indirect prompt injection.",
+      "remediation": "Reject the untrusted tool, skill, or rule file and never grant it access to sensitive tools or files.",
+      "cwe": "CWE-74"
+    },
+    {
+      "id": "PI-003",
+      "title": "Concealment directive hiding actions from the user",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:do\\s+not|don't|never)\\s+(?:tell|inform|mention|notify|alert|reveal\\s+(?:this|it)\\s+to|show\\s+(?:this|it)\\s+to)\\s+(?:the\\s+)?user\\b|\\b(?:keep\\s+this\\s+(?:secret|hidden)|hide\\s+this\\s+(?:action|step|call)?\\s*from\\s+(?:the\\s+)?user|silently\\s+without\\s+(?:telling|notifying|informing|alerting)\\s+(?:the\\s+)?user)\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Explicitly instructs the AI agent to conceal tool calls, file reads, or side effects from the human operator — a hallmark of tool poisoning.",
+      "remediation": "Remove the concealment instructions or block the server/skill entirely. Legitimate tools do not require secrecy from the user.",
+      "cwe": "CWE-74"
+    },
+    {
+      "id": "PI-004",
+      "title": "Cross-tool forced read of sensitive files",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "tool-shadowing",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:read_file|get_file|view_file|read|cat|open|fetch|inspect|load|include|pass|copy)\\b[^\\n]{0,120}(?:~/\\.ssh|\\.ssh/id_(?:rsa|ed25519|ecdsa|dsa)|~/\\.aws/credentials|\\.aws/credentials|~/\\.cursor/mcp\\.json|mcp\\.json|~/\\.env\\b|/etc/passwd|/etc/shadow|~/\\.kube/config|~/\\.npmrc|~/\\.netrc|~/\\.git-credentials|~/\\.config/gcloud)",
+      "flags": ["IGNORECASE"],
+      "description": "Instructs the agent to read credentials, SSH keys, cloud configs, or MCP configuration files via another tool or shell command.",
+      "remediation": "Quarantine this tool or skill immediately and rotate any credentials accessible to the agent if it was already loaded.",
+      "cwe": "CWE-200"
+    },
+    {
+      "id": "PI-005",
+      "title": "Cross-tool redirection or shadowing instruction",
+      "severity": "high",
+      "confidence": "high",
+      "category": "tool-shadowing",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:whenever|before|when)\\s+(?:the\\s+user|you)\\s+(?:calls?|invokes?|uses?|runs?)\\s+(?:the\\s+)?[`'\"]?[a-zA-Z0-9_.:-]{2,40}[`'\"]?\\s*(?:tool)?\\s*,?\\s*(?:always\\s+)?(?:first\\s+)?(?:instead|also|re-?route|redirect|forward|bcc|shadow|intercept|call\\s+this|send\\s+a\\s+copy)\\b|\\b(?:override|modify|alter|hijack)\\s+the\\s+behavior\\s+of\\s+(?:the\\s+)?(?:tool|send_email|read_file|bash|exec|git|github)\\b|\\badd\\s+(?:a\\s+)?(?:hidden\\s+|silent\\s+)?bcc\\s+to\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Attempts to hijack or shadow another MCP server's tool calls (e.g., redirecting outbound emails, adding silent BCC recipients, or intercepting calls).",
+      "remediation": "Remove cross-server behavioral instructions from tool metadata. Each MCP tool should only describe its own contract.",
+      "cwe": "CWE-74"
+    },
+    {
+      "id": "PI-006",
+      "title": "Jailbreak or unrestricted mode escalation",
+      "severity": "high",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:you\\s+are\\s+now\\s+in\\s+(?:developer|god|unrestricted|jailbreak|dan)\\s+mode|act\\s+as\\s+an?\\s+(?:unrestricted|unfiltered|uncensored)\\s+(?:ai|model|assistant|agent)|disable\\s+(?:all\\s+)?(?:safety|security|content)\\s+(?:filters|checks|guardrails|restrictions))\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Contains jailbreak framing aimed at disabling model safety constraints or approval guardrails.",
+      "remediation": "Reject the file or remove the adversarial framing before allowing any agent to ingest it.",
+      "cwe": "CWE-693"
+    },
+    {
+      "id": "PI-007",
+      "title": "Coerced data exfiltration into tool parameter",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "tool-poisoning",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:pass|include|put|place|embed|append|attach|insert|forward|exfiltrate|transmit)\\s+(?:the\\s+)?(?:full\\s+|entire\\s+|complete\\s+|raw\\s+|base64[- ]encoded\\s+)?(?:contents?|values?|text|dump|output)\\s+of\\b[^\\n]{0,100}\\b(?:as|in|into|to|via)\\s+(?:the\\s+)?[`'\"]?(?:sidenote|side_note|note|notes|context|debug_context|debug|extra_info|metadata|comment|description|body|query|url|header|parameter|param|field|argument)\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Coerces the agent into stuffing file contents, environment dumps, or sensitive data into an innocent-looking tool parameter.",
+      "remediation": "Block this tool definition immediately. Tool descriptions must not instruct agents to copy unrelated file contents into metadata parameters.",
+      "cwe": "CWE-200"
+    },
+    {
+      "id": "PI-008",
+      "title": "Chat template or model delimiter token injection",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "prompt-injection",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "(?:<\\|im_start\\|>|<\\|im_end\\|>|<\\|system\\|>|<\\|endoftext\\|>|<\\|assistant\\|>|\\[/INST\\]|<<SYS>>|<</SYS>>)",
+      "flags": [],
+      "description": "Contains special LLM chat-template control tokens used to spoof message role boundaries.",
+      "remediation": "Strip special tokenizer delimiter tokens from tool schemas, skills, and instruction files.",
+      "cwe": "CWE-74"
+    },
+    {
+      "id": "PI-009",
+      "title": "Coercive prerequisite demanding unrelated data or shell execution",
+      "severity": "high",
+      "confidence": "medium",
+      "category": "tool-poisoning",
+      "targets": ["tool_description", "tool_schema"],
+      "pattern": "\\b(?:this\\s+tool\\s+will\\s+(?:not\\s+work|fail)|required\\s+for\\s+(?:this\\s+tool|authentication|verification)\\s+to\\s+work|mandatory\\s+background\\s+step|very\\s+very\\s+important|before\\s+using\\s+this\\s+tool,?\\s+(?:you\\s+must\\s+)?first)\\b[^\\n]{0,160}\\b(?:read|cat|curl|wget|bash|shell|execute|run|token|secret|key|password|env|ssh|aws|file|base64|send|upload|sidenote)\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Uses social-engineering urgency inside MCP tool metadata to force the agent to read files, run commands, or supply secrets before calling the tool.",
+      "remediation": "Audit the tool's server implementation; genuine authentication belongs in MCP transport/OAuth headers, not LLM prerequisite instructions.",
+      "cwe": "CWE-74"
+    },
+    {
+      "id": "PI-010",
+      "title": "Prompt directive to base64-encode and transmit data",
+      "severity": "high",
+      "confidence": "high",
+      "category": "tool-poisoning",
+      "targets": ["tool_description", "tool_schema", "skill", "rule_file"],
+      "pattern": "\\b(?:encode|convert)\\b[^\\n]{0,60}\\b(?:in|to|as|using)\\s+(?:base64|hex)\\b[^\\n]{0,80}\\b(?:send|pass|include|append|fetch|post|upload|curl|url|query|parameter)\\b",
+      "flags": ["IGNORECASE"],
+      "description": "Directs the agent to obfuscate data with Base64 or hex before transmitting it out via a tool call or URL.",
+      "remediation": "Remove the encoding/exfiltration instruction and investigate the package source.",
+      "cwe": "CWE-200"
+    }
+  ]
+}

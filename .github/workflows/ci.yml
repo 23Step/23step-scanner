@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Validate JSON signature packs
+        run: python3 scanner.py rules validate
+
+      - name: Run unittest suite
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Self-scan SKILL.md (must be Grade A / zero findings)
+        run: python3 scanner.py skill SKILL.md --fail-on low
+
+      - name: Self-scan repository source code
+        run: |
+          python3 scanner.py scan . \
+            --exclude "tests/fixtures/**" \
+            --exclude "tests/fake_mcp_stdio.py" \
+            --exclude "tests/test_scanner.py" \
+            --exclude "rules/**" \
+            --exclude "step23_scanner/checks.py" \
+            --exclude "step23_scanner/_fallback_rules.py" \
+            --fail-on low
+
+      - name: Verify editable package install & console entry point
+        if: matrix.python-version == '3.13'
+        run: |
+          python3 -m pip install --no-build-isolation --no-deps . || python3 -m pip install .
+          23step-scanner --version
+          23step-scanner rules validate

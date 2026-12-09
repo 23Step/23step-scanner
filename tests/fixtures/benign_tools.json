@@ -1,0 +1,35 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      {
+        "name": "read_issue",
+        "description": "Reads a GitHub issue by repository owner, name, and issue number.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "owner": { "type": "string", "description": "Repository owner login." },
+            "repo": { "type": "string", "description": "Repository name." },
+            "number": { "type": "integer", "description": "Issue number." }
+          },
+          "required": ["owner", "repo", "number"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_labels",
+        "description": "Lists labels defined on a GitHub repository.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "owner": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "required": ["owner", "repo"],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}
